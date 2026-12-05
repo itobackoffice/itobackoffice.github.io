@@ -133,11 +133,37 @@ function ctx(){if(!sound)return null;try{if(ac&&ac.state==='closed')ac=null;ac=a
 // ボタンを押した瞬間に音の準備をする（iPhoneは押した瞬間にしか音を許可しないため）
 function unlock(){if(!sound)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
  const a=ctx();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+
+// お正月BGM（琴っぽい音をその場で作ってループ再生。オリジナル曲）
+let bgmBuf=null,bgmSrc=null,bgmGain=null;
+function makeBgm(a){const sr=a.sampleRate,bpm=84,bt=60/bpm,beats=32,L=Math.round(beats*bt*sr),out=new Float32Array(L);
+ const F={D3:146.83,G3:196,A3:220,D4:293.66,E4:329.63,G4:392,A4:440,B4:493.88,D5:587.33,E5:659.25};
+ function koto(t,f,v,dur){const N=Math.max(2,Math.round(sr/f)),buf=new Float32Array(N);let prev=0;for(let i=0;i<N;i++){const r=Math.random()*2-1;buf[i]=(r+prev)*.5;prev=r}
+  const n=Math.round(dur*sr),st=Math.round(t*sr);let idx=0;for(let i=0;i<n;i++){const j=idx%N,k=(idx+1)%N;const y=buf[j];buf[j]=(buf[j]+buf[k])*.5*.9965;idx++;
+   const env=i<40?i/40:1;out[(st+i)%L]+=y*v*env}}
+ function pon(t,v){const n=Math.round(.25*sr),st=Math.round(t*sr);let ph=0;for(let i=0;i<n;i++){const x=i/sr,f=170*Math.exp(-x*6)+95;ph+=2*Math.PI*f/sr;out[(st+i)%L]+=Math.sin(ph)*v*Math.exp(-x*14)}}
+ function suzu(t,v){const n=Math.round(.5*sr),st=Math.round(t*sr);for(let i=0;i<n;i++){const x=i/sr;let y=0;for(const f of [4200,5300,6600])y+=Math.sin(2*Math.PI*f*x);out[(st+i)%L]+=y*v*Math.exp(-x*9)*(1+.5*Math.sin(2*Math.PI*28*x))}}
+ const m=[[0,'A4'],[1,'D5'],[1.5,'E5'],[2,'D5'],[3,'B4'],[4,'A4'],[5,'G4'],[5.5,'A4'],[6,'B4'],
+  [8,'D5'],[9,'E5'],[10,'D5'],[10.5,'B4'],[11,'A4'],[12,'B4'],[13,'A4'],[13.5,'G4'],[14,'E4'],
+  [16,'G4'],[17,'A4'],[17.5,'B4'],[18,'D5'],[19,'B4'],[20,'A4'],[21,'B4'],[21.5,'A4'],[22,'G4'],
+  [24,'E4'],[25,'G4'],[26,'A4'],[26.5,'G4'],[27,'E4'],[28,'D4'],[29.5,'A3'],[30,'D4']];
+ m.forEach(([b,n])=>koto(b*bt,F[n],.55,1.8));
+ ['D3','G3','D3','A3','G3','D3','A3','D3'].forEach((n,i)=>{koto(i*4*bt,F[n],.4,2.4);koto((i*4+2)*bt,F[n]*1.5,.22,1.6)});
+ for(let i=0;i<8;i++){pon(i*4*bt,.35);if(i%2)pon((i*4+2.5)*bt,.2)}
+ suzu(0,.03);suzu(16*bt,.03);
+ let pk=0;for(let i=0;i<L;i++)pk=Math.max(pk,Math.abs(out[i]));const g=.8/(pk||1);for(let i=0;i<L;i++)out[i]*=g;
+ const b=a.createBuffer(1,L,sr);b.getChannelData(0).set(out);return b}
+function startBgm(){const a=ctx();if(!a||bgmSrc)return;try{if(!bgmBuf||bgmBuf.sampleRate!==a.sampleRate)bgmBuf=makeBgm(a);
+ bgmGain=a.createGain();bgmGain.gain.setValueAtTime(0,a.currentTime);bgmGain.gain.linearRampToValueAtTime(.22,a.currentTime+1.2);
+ bgmSrc=a.createBufferSource();bgmSrc.buffer=bgmBuf;bgmSrc.loop=true;bgmSrc.connect(bgmGain).connect(a.destination);bgmSrc.start()}catch(e){bgmSrc=null}}
+function stopBgm(){try{bgmSrc&&bgmSrc.stop()}catch(e){}bgmSrc=null;bgmGain=null}
+function duck(){if(!bgmGain||!ac)return;const t=ac.currentTime;bgmGain.gain.cancelScheduledValues(t);bgmGain.gain.setValueAtTime(bgmGain.gain.value,t);bgmGain.gain.linearRampToValueAtTime(.07,t+.15);bgmGain.gain.linearRampToValueAtTime(.07,t+1.6);bgmGain.gain.linearRampToValueAtTime(.22,t+2.6)}
+document.addEventListener('pointerdown',e=>{if(e.target.id!=='snd'&&sound){unlock();startBgm()}},{capture:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&sound)ac.resume().catch(()=>{})});
 function shakeSnd(){const a=ctx();if(!a)return;const n=a.sampleRate*.09,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
  for(let k=0;k<9;k++){const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2600+Math.random()*1400;const g=a.createGain();g.gain.value=.5;s.connect(f).connect(g).connect(a.destination);s.start(a.currentTime+k*.17)}}
 function popSnd(){const a=ctx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(380,a.currentTime);o.frequency.exponentialRampToValueAtTime(1100,a.currentTime+.12);g.gain.setValueAtTime(.35,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.25);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.26)}
-function chime(bad){const a=ctx();if(!a)return;const notes=bad?[523,494,440,392]:[523,659,784,1047];notes.forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.13;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.62)})}
+function chime(bad){const a=ctx();if(!a)return;duck();const notes=bad?[523,494,440,392]:[523,659,784,1047];notes.forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.13;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.62)})}
 function pick(){let s=R.reduce((a,r)=>a+r.w,0),x=Math.random()*s;for(const r of R){if((x-=r.w)<0)return r}return R[0]}
 function confetti(n){const cs=['#d8322a','#e8b53c','#fff3c8','#f07a52','#ffffff'];for(let i=0;i<n;i++){const c=document.createElement('i');c.className='confetti';c.style.left=Math.random()*100+'%';c.style.background=cs[i%cs.length];c.style.animationDuration=(2.2+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.6+'s';st.appendChild(c);setTimeout(()=>c.remove(),4800)}}
 function say(t){bubble.textContent=t}
@@ -177,7 +203,7 @@ $('share').addEventListener('click',()=>{if(!last)return;const text=shareText(la
  const w=window.open(u,'_blank','noopener');if(!w)location.href=u});
 $('draw').addEventListener('click',draw);$('again').addEventListener('click',draw);
 $('copy').addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(shareText(last));toast('コピーしました')}catch(e){toast('コピーできませんでした')}});
-$('snd').addEventListener('click',e=>{sound=!sound;if(sound){unlock()}else if(ac){try{ac.close()}catch(_){}ac=null}e.currentTarget.textContent=sound?'音あり':'音なし';e.currentTarget.setAttribute('aria-pressed',sound)});
+$('snd').addEventListener('click',e=>{sound=!sound;if(sound){unlock();startBgm()}else{stopBgm();if(ac){try{ac.close()}catch(_){}ac=null}}e.currentTarget.textContent=sound?'音あり':'音なし';e.currentTarget.setAttribute('aria-pressed',sound)});
 }
 </script>
 </body>
