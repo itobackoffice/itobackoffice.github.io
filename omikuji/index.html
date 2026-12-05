@@ -117,7 +117,7 @@ button{font:inherit;cursor:pointer}
     <button class="btn sub" id="copy" hidden>結果をコピー</button>
     <a class="making" id="making" href="https://note.com/itobackoffice" target="_blank" rel="noopener" hidden><span>🎍 このおみくじ、AIと作りました｜作り方はnoteで →</span></a>
   </div>
-  <div class="credit">音声：VOICEVOX:春歌ナナ</div>
+  <div class="credit">音声：VOICEVOX:春歌ナナ、VOICEVOX:満別花丸</div>
   <div class="toast" id="toast">コピーしました</div>
 </main>
 <script>
@@ -206,8 +206,8 @@ async function draw(){if(busy)return;busy=true;unlock();greeted=true;const id=++
  (async()=>{await sleep(500);if(id!==drawId)return;await voice('tv_'+r.k);if(id!==drawId)return;await voice(r.k==='kyo'?'neiro_05':'neiro_06');
   await sleep(1200);if(id!==drawId||busy)return;say('noteも見てね♪');voice('neiro_07')})()}
 
-// 声（VOICEVOX:春歌ナナ）。ファイルがあるものだけ鳴らす
-const VOICES=new Set(['neiro_01','neiro_02','neiro_05','neiro_06','neiro_07','neiro_08']);
+// 声（ねいろ＝VOICEVOX:春歌ナナ、テレビくん＝VOICEVOX:満別花丸）。ファイルがあるものだけ鳴らす
+const VOICES=new Set(['neiro_01','neiro_02','neiro_05','neiro_06','neiro_07','neiro_08','tv_01','tv_daikichi','tv_chukichi','tv_shokichi','tv_kichi','tv_suekichi','tv_kyo']);
 const vRaw={},vDec=new WeakMap();let vSrc=null,greeted=false,drawId=0;
 VOICES.forEach(n=>fetch('voice/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)vRaw[n]=b}).catch(()=>{}));
 async function getV(a,n){let m=vDec.get(a);if(!m){m={};vDec.set(a,m)}if(m[n])return m[n];
