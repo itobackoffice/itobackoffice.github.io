@@ -100,6 +100,7 @@ button{font:inherit;cursor:pointer}
 .making span{display:inline-block;background:rgba(255,250,240,.94);border:.3cqw solid var(--kin);border-radius:99px;padding:.9cqw 3cqw;font-size:3.2cqw;font-weight:700;color:var(--sumi)}
 .bubble.low{top:51%}
 .making[hidden]{display:none}
+.credit{position:absolute;z-index:6;left:2%;bottom:.4%;font-size:2.2cqw;color:rgba(60,40,30,.75);text-shadow:0 0 1cqw #fff}
 .stage{container-type:size}
 </style>
   <section class="card" id="card" aria-label="おみくじの結果">
@@ -116,6 +117,7 @@ button{font:inherit;cursor:pointer}
     <button class="btn sub" id="copy" hidden>結果をコピー</button>
     <a class="making" id="making" href="https://note.com/itobackoffice" target="_blank" rel="noopener" hidden><span>🎍 このおみくじ、AIと作りました｜作り方はnoteで →</span></a>
   </div>
+  <div class="credit">音声：VOICEVOX:春歌ナナ</div>
   <div class="toast" id="toast">コピーしました</div>
 </main>
 <script>
@@ -169,7 +171,10 @@ function startBgm(){const a=ctx();if(!a||bgmSrc)return;try{if(!bgmBuf||bgmBuf.sa
  bgmSrc=a.createBufferSource();bgmSrc.buffer=bgmBuf;bgmSrc.loop=true;bgmSrc.connect(bgmGain).connect(a.destination);bgmSrc.start()}catch(e){bgmSrc=null}}
 function stopBgm(){try{bgmSrc&&bgmSrc.stop()}catch(e){}bgmSrc=null;bgmGain=null}
 function duck(){if(!bgmGain||!ac)return;const t=ac.currentTime;bgmGain.gain.cancelScheduledValues(t);bgmGain.gain.setValueAtTime(bgmGain.gain.value,t);bgmGain.gain.linearRampToValueAtTime(.07,t+.15);bgmGain.gain.linearRampToValueAtTime(.07,t+1.6);bgmGain.gain.linearRampToValueAtTime(.22,t+2.6)}
-document.addEventListener('pointerdown',e=>{if(e.target.id!=='snd'&&sound){unlock();startBgm()}},{capture:true});
+document.addEventListener('pointerdown',e=>{if(e.target.id==='snd'||!sound)return;unlock();startBgm();
+ if(typeof isOpen!=='function')return;const onBtn=e.target.closest&&e.target.closest('#draw,#again');
+ if(!isOpen()){if(!vSrc)voice('neiro_08');return}
+ if(!greeted&&!onBtn&&!busy&&!last){greeted=true;greet()}},{capture:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&sound)ac.resume().catch(()=>{})});
 function shakeSnd(){const a=ctx();if(!a)return;const n=a.sampleRate*.09,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
  for(let k=0;k<9;k++){const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2600+Math.random()*1400;const g=a.createGain();g.gain.value=.5;s.connect(f).connect(g).connect(a.destination);s.start(a.currentTime+k*.17)}}
@@ -181,24 +186,41 @@ function say(t){bubble.textContent=t}
 function setCard(r){$('cTitle').textContent=r.t;$('cSub').textContent=r.sub;$('cMsg').textContent=r.msg;
  $('cList').innerHTML='';r.l.forEach(([a,b])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;$('cList').append(dt,dd)});$('cArt').href=r.a[1];$('cArtT').textContent=r.a[0]}
 function shareText(r){return `2027年の仕事運は【${r.t}】でした！\n${r.msg}\n${r.l[0][0]}：${r.l[0][1]}\n#仕事運おみくじ`}
-async function draw(){if(busy)return;busy=true;unlock();
+async function draw(){if(busy)return;busy=true;unlock();greeted=true;const id=++drawId;stopVoice();
  $('draw').hidden=true;['again','share','copy'].forEach(id=>$(id).hidden=true);
  card.classList.remove('on');scr.className='';bubble.classList.remove('low');tvImg.src='img/tv_face.webp';bubble.style.opacity=1;
  const r=pick();last=r;
- neiro.src='img/neiro_tsutsu.webp';say('シャカシャカ…');neiro.classList.add('shake');shakeSnd();
+ neiro.src='img/neiro_tsutsu.webp';say('シャカシャカ…');neiro.classList.add('shake');shakeSnd();voice('neiro_03');
  await sleep(1700);neiro.classList.remove('shake');
- say('出た！');stick.src='img/stick_'+r.k+'.webp';stick.alt='おみくじの棒：'+r.t;glow.classList.add('on');stick.classList.remove('pop');void stick.offsetWidth;stick.classList.add('pop');popSnd();
+ say('出た！');voice('neiro_04');stick.src='img/stick_'+r.k+'.webp';stick.alt='おみくじの棒：'+r.t;glow.classList.add('on');stick.classList.remove('pop');void stick.offsetWidth;stick.classList.add('pop');popSnd();
  await sleep(1700);
  stick.classList.remove('pop');stick.style.opacity=0;glow.classList.remove('on');
  tvImg.src='img/tv_frame.webp';scr.style.background=r.bg;$('screenTxt').textContent=r.t;scr.className='on '+r.k+(r.t.length===1?' single':'');
  chime(r.k==='kyo');if(r.k!=='kyo')confetti(r.k==='daikichi'?70:40);
  neiro.src=r.k==='kyo'?'img/neiro_wink.webp':'img/neiro_good.webp';
- bubble.classList.add('low');say(r.k==='kyo'?'だいじょうぶ、凶は伸びしろだよ！':'テレビくんに結果が映ったよ！');
+ bubble.classList.add('low');say(r.k==='kyo'?'だいじょうぶ、凶は伸びしろだよ！':'やったね！');
  await sleep(500);stick.style.opacity='';
  setCard(r);card.classList.add('on');
  prepShare(r);
  ['again','share','copy','making'].forEach(id=>$(id).hidden=false);busy=false;
- const myLast=r;setTimeout(()=>{if(last===myLast&&!busy)say('noteも見てね♪')},2600)}
+ (async()=>{await sleep(500);if(id!==drawId)return;await voice('tv_'+r.k);if(id!==drawId)return;await voice(r.k==='kyo'?'neiro_05':'neiro_06');
+  await sleep(1200);if(id!==drawId||busy)return;say('noteも見てね♪');voice('neiro_07')})()}
+
+// 声（VOICEVOX:春歌ナナ）。ファイルがあるものだけ鳴らす
+const VOICES=new Set(['neiro_01','neiro_02','neiro_05','neiro_06','neiro_07','neiro_08']);
+const vRaw={},vDec=new WeakMap();let vSrc=null,greeted=false,drawId=0;
+VOICES.forEach(n=>fetch('voice/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)vRaw[n]=b}).catch(()=>{}));
+async function getV(a,n){let m=vDec.get(a);if(!m){m={};vDec.set(a,m)}if(m[n])return m[n];
+ if(!vRaw[n]){try{const r=await fetch('voice/'+n+'.mp3');if(!r.ok)return null;vRaw[n]=await r.arrayBuffer()}catch(e){return null}}
+ try{m[n]=await new Promise((ok,ng)=>a.decodeAudioData(vRaw[n].slice(0),ok,ng))}catch(e){return null}return m[n]}
+function stopVoice(){try{vSrc&&vSrc.stop()}catch(e){}vSrc=null}
+function voice(n){return new Promise(async res=>{if(!VOICES.has(n)||!sound)return res();const a=ctx();if(!a)return res();const b=await getV(a,n);if(!b||!sound||a.state==='closed')return res();
+ stopVoice();const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=()=>{if(vSrc===s)vSrc=null;res()};vSrc=s;
+ if(bgmGain){const t=a.currentTime;bgmGain.gain.cancelScheduledValues(t);bgmGain.gain.setValueAtTime(bgmGain.gain.value,t);bgmGain.gain.linearRampToValueAtTime(.08,t+.12);bgmGain.gain.setValueAtTime(.08,t+b.duration);bgmGain.gain.linearRampToValueAtTime(.22,t+b.duration+.8)}
+ s.start()})}
+const isOpen=()=>Date.now()>=OPEN||preview;
+async function greet(){const id=drawId;say('あけましておめでとう！');await voice('neiro_01');if(id!==drawId)return;
+ await voice('tv_01');if(id!==drawId)return;say('あけましておめでとう！\n今年の仕事運、占ってみよう');await voice('neiro_02')}
 const isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function toast(t){$('toast').textContent=t;$('toast').classList.add('on');setTimeout(()=>$('toast').classList.remove('on'),2600)}
 // 結果ページのURL（Xに貼るとカード画像が出る）
@@ -217,9 +239,9 @@ $('share').addEventListener('click',()=>{if(!last)return;const text=shareText(la
 // 元日0時（日本時間）までは引けないようにする。?preview をつけると確認用にいつでも引ける
 const OPEN=Date.parse('2027-01-01T00:00:00+09:00'),preview=/[?&]preview\b/.test(location.search);
 function gateTick(){const left=OPEN-Date.now(),b=$('draw');
- if(left<=0||preview){if(b.disabled){b.disabled=false;b.classList.remove('wait');b.textContent='おみくじを引く';say('あけましておめでとう！今年の仕事運、占ってみよう')}return true}
+ if(left<=0||preview){if(b.classList.contains('wait')){b.classList.remove('wait');b.removeAttribute('aria-disabled');b.textContent='おみくじを引く';say('あけましておめでとう！今年の仕事運、占ってみよう')}return true}
  const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),sec=Math.floor(left%6e4/1e3);
- b.disabled=true;b.classList.add('wait');b.textContent='元日0時オープン';
+ b.classList.add('wait');b.setAttribute('aria-disabled','true');b.textContent='元日0時オープン';
  say('おみくじは元日0時からだよ！\nあと'+(d?d+'日':'')+h+'時間'+m+'分'+(d?'':sec+'秒'));setTimeout(gateTick,d?30000:1000);return false}
 gateTick();
 $('draw').addEventListener('click',()=>{if(gateTick())draw()});$('again').addEventListener('click',draw);
