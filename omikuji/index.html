@@ -49,7 +49,7 @@ button{font:inherit;cursor:pointer}
 #screen.single span{font-size:min(64cqw,66cqh)}
 #neiro{left:1%;bottom:11%;width:47%}
 #neiro.shake{animation:shake .16s ease-in-out infinite alternate}
-.bubble{position:absolute;left:4%;top:44.5%;width:46%;background:#fff;border:.5cqw solid var(--sumi);border-radius:4cqw;padding:2cqw 2.6cqw;font-weight:700;font-size:3.9cqw;line-height:1.35;box-shadow:0 .8cqw 0 rgba(0,0,0,.18);transition:opacity .2s}
+.bubble{white-space:pre-line;position:absolute;left:4%;top:44.5%;width:46%;background:#fff;border:.5cqw solid var(--sumi);border-radius:4cqw;padding:2cqw 2.6cqw;font-weight:700;font-size:3.9cqw;line-height:1.35;box-shadow:0 .8cqw 0 rgba(0,0,0,.18);transition:opacity .2s}
 .bubble::after{content:"";position:absolute;left:30%;bottom:-2.6cqw;width:4cqw;height:4cqw;background:#fff;border-right:.5cqw solid var(--sumi);border-bottom:.5cqw solid var(--sumi);transform:rotate(45deg)}
 #stick{position:absolute;z-index:5;left:50%;top:50%;width:52%;transform:translate(-50%,-50%) scale(.2) rotate(-20deg);opacity:0;filter:drop-shadow(0 2cqw 3cqw rgba(0,0,0,.35));pointer-events:none}
 #stick.pop{animation:pop 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
@@ -85,6 +85,7 @@ button{font:inherit;cursor:pointer}
 .btn.sub{background:linear-gradient(180deg,#fff,#f3e6cc);color:var(--sumi);box-shadow:0 1.1cqw 0 #b39363,0 1.6cqw 3cqw rgba(0,0,0,.25);font-size:3.8cqw;padding:2.4cqw 4.4cqw}
 .btn.big{font-size:6cqw;padding:3.4cqw 10cqw;animation:bob 1.6s ease-in-out infinite}
 .btn[hidden]{display:none}
+.btn.wait{animation:none;filter:saturate(.5);opacity:.85;font-size:5cqw}
 @keyframes bob{50%{transform:translateY(-1cqw)}}
 .snd{position:absolute;z-index:6;right:3%;bottom:23%;min-height:36px;border:.4cqw solid var(--kin);border-radius:99px;background:rgba(255,250,240,.9);color:var(--sumi);font-size:3.2cqw;font-weight:700;padding:1cqw 3cqw}
 .toast{position:absolute;z-index:7;left:50%;bottom:18%;transform:translateX(-50%);background:rgba(40,20,10,.85);color:#fff;font-size:3.4cqw;padding:1.6cqw 4cqw;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
@@ -212,7 +213,16 @@ $('share').addEventListener('click',()=>{if(!last)return;const text=shareText(la
  if(shareFile){navigator.share({files:[shareFile],text:text+'\n'+pageUrl(last)}).catch(()=>{});return}
  const u='https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(pageUrl(last));
  const w=window.open(u,'_blank','noopener');if(!w)location.href=u});
-$('draw').addEventListener('click',draw);$('again').addEventListener('click',draw);
+
+// 元日0時（日本時間）までは引けないようにする。?preview をつけると確認用にいつでも引ける
+const OPEN=Date.parse('2027-01-01T00:00:00+09:00'),preview=/[?&]preview\b/.test(location.search);
+function gateTick(){const left=OPEN-Date.now(),b=$('draw');
+ if(left<=0||preview){if(b.disabled){b.disabled=false;b.classList.remove('wait');b.textContent='おみくじを引く';say('あけましておめでとう！今年の仕事運、占ってみよう')}return true}
+ const d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),sec=Math.floor(left%6e4/1e3);
+ b.disabled=true;b.classList.add('wait');b.textContent='元日0時オープン';
+ say('おみくじは元日0時からだよ！\nあと'+(d?d+'日':'')+h+'時間'+m+'分'+(d?'':sec+'秒'));setTimeout(gateTick,d?30000:1000);return false}
+gateTick();
+$('draw').addEventListener('click',()=>{if(gateTick())draw()});$('again').addEventListener('click',draw);
 $('copy').addEventListener('click',async()=>{if(!last)return;try{await navigator.clipboard.writeText(shareText(last));toast('コピーしました')}catch(e){toast('コピーできませんでした')}});
 $('snd').addEventListener('click',e=>{sound=!sound;if(sound){unlock();startBgm()}else{stopBgm();if(ac){try{ac.close()}catch(_){}ac=null}}e.currentTarget.textContent=sound?'音あり':'音なし';e.currentTarget.setAttribute('aria-pressed',sound)});
 }
