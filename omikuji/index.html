@@ -86,17 +86,26 @@ button{font:inherit;cursor:pointer}
 .btn.big{font-size:6cqw;padding:3.4cqw 10cqw;animation:bob 1.6s ease-in-out infinite}
 .btn[hidden]{display:none}
 @keyframes bob{50%{transform:translateY(-1cqw)}}
-.snd{position:absolute;z-index:6;right:3%;bottom:16%;min-height:36px;border:.4cqw solid var(--kin);border-radius:99px;background:rgba(255,250,240,.9);color:var(--sumi);font-size:3.2cqw;font-weight:700;padding:1cqw 3cqw}
+.snd{position:absolute;z-index:6;right:3%;bottom:23%;min-height:36px;border:.4cqw solid var(--kin);border-radius:99px;background:rgba(255,250,240,.9);color:var(--sumi);font-size:3.2cqw;font-weight:700;padding:1cqw 3cqw}
 .toast{position:absolute;z-index:7;left:50%;bottom:18%;transform:translateX(-50%);background:rgba(40,20,10,.85);color:#fff;font-size:3.4cqw;padding:1.6cqw 4cqw;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
 .confetti{position:absolute;z-index:8;top:-4%;width:2.2cqw;height:3.4cqw;border-radius:.4cqw;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110cqh) rotate(720deg)}}
+.lucky{display:flex;align-items:center;gap:1.6cqw;margin-top:1.8cqw;padding:1.4cqw 2.4cqw;border-radius:1.6cqw;background:#fff;border:.4cqw dashed var(--shu);color:var(--sumi);text-decoration:none;font-size:3.3cqw;line-height:1.3}
+.lucky b{flex:none;color:var(--shu-d);font-size:3.1cqw}
+.lucky span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lucky i{flex:none;font-style:normal;color:var(--shu-d);font-weight:900}
+.making{flex-basis:100%;text-align:center;text-decoration:none;margin-top:.4cqw}
+.making span{display:inline-block;background:rgba(255,250,240,.94);border:.3cqw solid var(--kin);border-radius:99px;padding:.9cqw 3cqw;font-size:3.2cqw;font-weight:700;color:var(--sumi)}
+.bubble.low{top:51%}
+.making[hidden]{display:none}
 .stage{container-type:size}
 </style>
   <section class="card" id="card" aria-label="おみくじの結果">
     <h2><span id="cTitle"></span><small id="cSub"></small></h2>
     <p id="cMsg"></p>
     <dl id="cList"></dl>
+    <a class="lucky" id="cArt" href="#" target="_blank" rel="noopener"><b>📖 ラッキー記事</b><span id="cArtT"></span><i>→</i></a>
   </section>
   <button class="snd" id="snd" aria-pressed="true">音あり</button>
   <div class="controls">
@@ -104,23 +113,24 @@ button{font:inherit;cursor:pointer}
     <button class="btn" id="again" hidden>もう一回引く</button>
     <button class="btn sub" id="share" hidden>Xでシェア</button>
     <button class="btn sub" id="copy" hidden>結果をコピー</button>
+    <a class="making" id="making" href="https://note.com/itobackoffice" target="_blank" rel="noopener" hidden><span>🎍 このおみくじ、AIと作りました｜作り方はnoteで →</span></a>
   </div>
   <div class="toast" id="toast">コピーしました</div>
 </main>
 <script>
 {
 const R=[
- {k:'daikichi',t:'大吉',w:16,sub:'最高の一年！',bg:'linear-gradient(160deg,#c8231c,#7d0f0b)',msg:'作った仕組みが、ぜんぶ思いどおりに回る年。',
+ {k:'daikichi',a:['資金繰り表を自動化した話','https://note.com/itobackoffice/n/ne614e976cb08'],t:'大吉',w:16,sub:'最高の一年！',bg:'linear-gradient(160deg,#c8231c,#7d0f0b)',msg:'作った仕組みが、ぜんぶ思いどおりに回る年。',
   l:[['ラッキー業務','月末の締め'],['ラッキーアイテム','スプレッドシート'],['ひとこと','去年がんばった自分を、ちゃんとほめよう']]},
- {k:'chukichi',t:'中吉',w:20,sub:'じわじわ上向き',bg:'linear-gradient(160deg,#f07a52,#c4302a)',msg:'小さな自動化が、じわじわ効いてくる年。',
+ {k:'chukichi',a:['請求書をAIで読み取る仕組み','https://note.com/itobackoffice/n/n9b666589854b'],t:'中吉',w:20,sub:'じわじわ上向き',bg:'linear-gradient(160deg,#f07a52,#c4302a)',msg:'小さな自動化が、じわじわ効いてくる年。',
   l:[['ラッキー業務','請求書の突き合わせ'],['ラッキーアイテム','付箋'],['ひとこと','「あとでやる」はメモに残せば勝ち']]},
- {k:'shokichi',t:'小吉',w:20,sub:'ていねいに吉',bg:'linear-gradient(160deg,#5fb28a,#2f7a5c)',msg:'あわてず確かめれば、だいじょうぶな年。',
+ {k:'shokichi',a:['社長の「これできるでしょ？」','https://note.com/itobackoffice/n/n5a28f4102ec4'],t:'小吉',w:20,sub:'ていねいに吉',bg:'linear-gradient(160deg,#5fb28a,#2f7a5c)',msg:'あわてず確かめれば、だいじょうぶな年。',
   l:[['ラッキー業務','二重チェック'],['ラッキーアイテム','赤ペン'],['気をつけること','社長の「これできるでしょ？」']]},
- {k:'kichi',t:'吉',w:20,sub:'頼ると開ける',bg:'linear-gradient(160deg,#6a9be0,#3a5fae)',msg:'人に頼ると、運が開ける年。',
+ {k:'kichi',a:['AIに会社の事務を引き継いだ話','https://note.com/itobackoffice/n/n412cf24c9bcf'],t:'吉',w:20,sub:'頼ると開ける',bg:'linear-gradient(160deg,#6a9be0,#3a5fae)',msg:'人に頼ると、運が開ける年。',
   l:[['ラッキー業務','引き継ぎメモ'],['ラッキーアイテム','マニュアル'],['ひとこと','ひとりで抱えこまないこと']]},
- {k:'suekichi',t:'末吉',w:14,sub:'後半に追い上げ',bg:'linear-gradient(160deg,#a985d6,#6c4aa8)',msg:'春までは助走。後半から、ぐんぐん追い上げる年。',
+ {k:'suekichi',a:['まず「毎日の仕事」を書き出そう','https://note.com/itobackoffice/n/n6824d4408537'],t:'末吉',w:14,sub:'後半に追い上げ',bg:'linear-gradient(160deg,#a985d6,#6c4aa8)',msg:'春までは助走。後半から、ぐんぐん追い上げる年。',
   l:[['ラッキー業務','仕事の棚卸し'],['ラッキーアイテム','ToDoリスト'],['ひとこと','あせらず、1つずつ片づけよう']]},
- {k:'kyo',t:'凶',w:10,sub:'伸びしろの年',bg:'linear-gradient(160deg,#6b6b78,#3a3a46)',msg:'エラーが出ないのに、止まっているものがあるかも。',
+ {k:'kyo',a:['私が自動化を決める基準','https://note.com/itobackoffice/n/n552e559ed065'],t:'凶',w:10,sub:'伸びしろの年',bg:'linear-gradient(160deg,#6b6b78,#3a3a46)',msg:'エラーが出ないのに、止まっているものがあるかも。',
   l:[['お守り','テスト用の関数'],['ラッキー業務','動作確認'],['ひとこと','静かなときこそ確かめよう。凶は伸びしろ！']]}
 ];
 const $=id=>document.getElementById(id);
@@ -168,11 +178,11 @@ function pick(){let s=R.reduce((a,r)=>a+r.w,0),x=Math.random()*s;for(const r of 
 function confetti(n){const cs=['#d8322a','#e8b53c','#fff3c8','#f07a52','#ffffff'];for(let i=0;i<n;i++){const c=document.createElement('i');c.className='confetti';c.style.left=Math.random()*100+'%';c.style.background=cs[i%cs.length];c.style.animationDuration=(2.2+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.6+'s';st.appendChild(c);setTimeout(()=>c.remove(),4800)}}
 function say(t){bubble.textContent=t}
 function setCard(r){$('cTitle').textContent=r.t;$('cSub').textContent=r.sub;$('cMsg').textContent=r.msg;
- $('cList').innerHTML='';r.l.forEach(([a,b])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;$('cList').append(dt,dd)})}
+ $('cList').innerHTML='';r.l.forEach(([a,b])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=a;dd.textContent=b;$('cList').append(dt,dd)});$('cArt').href=r.a[1];$('cArtT').textContent=r.a[0]}
 function shareText(r){return `2027年の仕事運は【${r.t}】でした！\n${r.msg}\n${r.l[0][0]}：${r.l[0][1]}\n#仕事運おみくじ`}
 async function draw(){if(busy)return;busy=true;unlock();
  $('draw').hidden=true;['again','share','copy'].forEach(id=>$(id).hidden=true);
- card.classList.remove('on');scr.className='';tvImg.src='img/tv_face.webp';bubble.style.opacity=1;
+ card.classList.remove('on');scr.className='';bubble.classList.remove('low');tvImg.src='img/tv_face.webp';bubble.style.opacity=1;
  const r=pick();last=r;
  neiro.src='img/neiro_tsutsu.webp';say('シャカシャカ…');neiro.classList.add('shake');shakeSnd();
  await sleep(1700);neiro.classList.remove('shake');
@@ -182,11 +192,12 @@ async function draw(){if(busy)return;busy=true;unlock();
  tvImg.src='img/tv_frame.webp';scr.style.background=r.bg;$('screenTxt').textContent=r.t;scr.className='on '+r.k+(r.t.length===1?' single':'');
  chime(r.k==='kyo');if(r.k!=='kyo')confetti(r.k==='daikichi'?70:40);
  neiro.src=r.k==='kyo'?'img/neiro_wink.webp':'img/neiro_good.webp';
- say(r.k==='kyo'?'だいじょうぶ、凶は伸びしろだよ！':'テレビくんに結果が映ったよ！');
+ bubble.classList.add('low');say(r.k==='kyo'?'だいじょうぶ、凶は伸びしろだよ！':'テレビくんに結果が映ったよ！');
  await sleep(500);stick.style.opacity='';
  setCard(r);card.classList.add('on');
  prepShare(r);
- ['again','share','copy'].forEach(id=>$(id).hidden=false);busy=false}
+ ['again','share','copy','making'].forEach(id=>$(id).hidden=false);busy=false;
+ const myLast=r;setTimeout(()=>{if(last===myLast&&!busy)say('noteも見てね♪')},2600)}
 const isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function toast(t){$('toast').textContent=t;$('toast').classList.add('on');setTimeout(()=>$('toast').classList.remove('on'),2600)}
 // 結果ページのURL（Xに貼るとカード画像が出る）
